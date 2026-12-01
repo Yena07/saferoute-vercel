@@ -1,7 +1,7 @@
-# SafeRoute (TAAS1) — Vercel 배포판
+# SafeRoute (TAAS2) — Vercel 배포판
 
 초보 운전자 경로 비교 서비스 SafeRoute를 Vercel에 올릴 수 있게 바꾼 버전입니다.
-도로 위험도는 실제 사고 기록(TAAS 2020~2024, 천안·아산)으로 학습한 TAAS1 모델의 전국 도로 위험 순위입니다.
+도로 위험도는 실제 사고 기록(TAAS 2020~2024, 전국)으로 학습한 TAAS2 모델의 전국 도로 위험 순위입니다.
 
 ## 구조
 
@@ -10,8 +10,8 @@
 | `public/` | 화면 (index.html, app.js, style.css) — 정적 파일 |
 | `api/router.js` | 서버리스 함수 하나가 `/api/status`, `/api/places`, `/api/routes` 처리 |
 | `lib/matcher.js`, `lib/kakao.js` | 도로 매칭·P01 점수, 카카오 장소·경로 호출 (로컬 배포판과 같은 코드) |
-| `lib/data/` | 전국 도로 타일 1,172개(TAAS1 점수), 정책·매니페스트 |
-| `model/` | TAAS1 LightGBM 모델 파일과 빌드 요약(배포에는 안 쓰임, 기록용) |
+| `lib/data/` | 전국 도로 타일 1,172개(TAAS2 점수), 정책·매니페스트 |
+| `model/` | TAAS2 LightGBM 모델 파일과 빌드 요약(배포에는 안 쓰임, 기록용) |
 | `vercel.json` | 함수에 `lib/data` 포함, 최대 실행 60초, `/api/*` → `api/router.js` 연결 |
 | `dev-server.js` | 이 PC에서 같은 구조로 시험하는 로컬 서버 (`node dev-server.js`) |
 

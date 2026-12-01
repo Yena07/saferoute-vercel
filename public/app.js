@@ -39,7 +39,7 @@ function easyScore(route) {
         !Number.isFinite(route.model_coverage) ||
         route.model_coverage < 0.8 ||
         route.model_coverage > 1 ||
-        route.model_version !== 'TAAS1' ||
+        route.model_version !== 'TAAS2' ||
         route.policy_version !== 'P01'
     ) {
         return null;
@@ -88,7 +88,7 @@ function render(){const data=state.result;if(!data)return;
   $('selectedScore').replaceChildren(selected);
   const metrics=[[percent(route.model_wide_ratio),'차로 2개 이상 길이 비중'],[route.model_intersections==null?'자료 없음':route.model_intersections.toFixed(1),'주변 200m 교차로 수 가중 평균'],[percent(route.model_hotspot_ratio),'사고다발지 150m 이내 길이 비중(참고)'],[percent(route.model_coverage),'모델 매칭률']];
   $('metrics').replaceChildren(...metrics.map(([value,label])=>{const div=element('div','metric');div.append(element('b','',value),element('small','',label));return div}));
-  $('detail').textContent=easyScore(route)==null?'도로 매칭률 80% 이상 및 유효한 TAAS1/P01 점수 조건을 충족하지 않아 점수를 표시하지 않습니다.':`경로 추천 점수 = 100 − 모델 부담 점수. TAAS1 모델 점수 80%, 좁은 도로 부담 10%, 교차로 부담 10%를 결합한 상대 비교용 지표입니다. 예상 시간 약 ${Math.round(route.duration_s/60)}분은 점수 계산에 사용하지 않으며 부담 점수와 이동 거리가 같을 때 비교합니다.`;
+  $('detail').textContent=easyScore(route)==null?'도로 매칭률 80% 이상 및 유효한 TAAS2/P01 점수 조건을 충족하지 않아 점수를 표시하지 않습니다.':`경로 추천 점수 = 100 − 모델 부담 점수. TAAS2 모델 점수 80%, 좁은 도로 부담 10%, 교차로 부담 10%를 결합한 상대 비교용 지표입니다. 예상 시간 약 ${Math.round(route.duration_s/60)}분은 점수 계산에 사용하지 않으며 부담 점수와 이동 거리가 같을 때 비교합니다.`;
   drawMap();
 }
 for(const kind of ['origin','destination']){$(kind+'Search').onclick=()=>search(kind);$(kind+'Query').onkeydown=e=>{if(e.key==='Enter')search(kind)};$(kind+'Query').oninput=()=>queryChanged(kind)}

@@ -1,7 +1,7 @@
 {
-    "interface_version": "TAAS1-P01-v1.1",
+    "interface_version": "TAAS2-P01-v1.1",
     "status": "integration_candidate",
-    "model_id": "TAAS1",
+    "model_id": "TAAS2",
     "policy_id": "P01",
     "link_data": {
         "link_id": {
@@ -83,7 +83,7 @@
         },
         "model_version": {
             "type": "string",
-            "value": "TAAS1"
+            "value": "TAAS2"
         },
         "policy_version": {
             "type": "string",

@@ -17,11 +17,11 @@ const modelStatus = index.status();
 
 if (
     !index.national ||
-    modelStatus.model_version !== 'TAAS1' ||
+    modelStatus.model_version !== 'TAAS2' ||
     modelStatus.policy_version !== 'P01' ||
-    modelStatus.tile_schema_version !== 'TAAS1-P01-tiles-v1'
+    modelStatus.tile_schema_version !== 'TAAS2-P01-tiles-v1'
 ) {
-    throw new Error('TAAS1/P01 전국 도로 데이터 설정이 올바르지 않습니다.');
+    throw new Error('TAAS2/P01 전국 도로 데이터 설정이 올바르지 않습니다.');
 }
 
 
