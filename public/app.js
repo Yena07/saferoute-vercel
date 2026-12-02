@@ -1,9 +1,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const state={origin:null,destination:null,result:null,selected:null,map:null,markers:{},lines:[],requestId:0,envKey:false};
+const state={origin:null,destination:null,result:null,selected:null,map:null,markers:{},lines:[],requestId:0,mapKey:''};
 const pretty={RECOMMEND:'카카오 추천',TIME:'카카오 시간 우선',DISTANCE:'카카오 거리 우선',SCHOOLZONE:'어린이보호구역 회피 후보',UTURN:'유턴 회피 후보',TOLL:'유료도로 회피 후보',MOTORWAY:'고속도로 회피 후보'};
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
-async function api(endpoint,body){const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,key:$('apiKey').value.trim()})});let data;try{data=await response.json()}catch{throw new Error('로컬 서버 응답을 읽지 못했습니다.')}if(!response.ok)throw new Error(data.error||'요청 실패');return data}
+async function api(endpoint,body){const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let data;try{data=await response.json()}catch{throw new Error('로컬 서버 응답을 읽지 못했습니다.')}if(!response.ok)throw new Error(data.error||'요청 실패');return data}
 function latLng(place){return new kakao.maps.LatLng(Number(place.y),Number(place.x))}
 function clearLines(){for(const line of state.lines)line.setMap(null);state.lines=[]}
 function showMarker(kind,place){if(!state.map)return;if(state.markers[kind])state.markers[kind].setMap(null);state.markers[kind]=new kakao.maps.Marker({map:state.map,position:latLng(place),title:(kind==='origin'?'출발: ':'도착: ')+place.name})}
@@ -16,11 +16,11 @@ function drawMap(){if(!state.map)return;clearLines();for(const kind of ['origin'
   if(state.result){const ordered=[...state.result.routes.filter(r=>r.id!==state.selected?.id),...(state.selected?[state.selected]:[])];for(const route of ordered){const active=route.id===state.selected?.id;for(const line of route.geometry){if(line.length<2)continue;const poly=new kakao.maps.Polyline({map:state.map,path:line.map(p=>new kakao.maps.LatLng(p[1],p[0])),strokeWeight:active?6:3,strokeColor:active?'#087ba8':'#879b9e',strokeOpacity:active?.9:.65});state.lines.push(poly)}}}
   fitMap(Boolean(state.result&&state.selected));
 }
-function loadMap(){const key=$('mapKey').value.trim();if(!key){$('mapNotice').textContent='카카오 JavaScript 키를 입력하세요.';return}if(state.map){drawMap();return}
-  const button=$('loadMap');button.disabled=true;$('mapNotice').hidden=false;$('mapNotice').textContent='카카오 지도를 불러오는 중입니다…';
-  const ready=()=>{try{kakao.maps.load(()=>{state.map=new kakao.maps.Map($('map'),{center:new kakao.maps.LatLng(36.8,127.5),level:12});$('mapNotice').hidden=true;button.disabled=false;drawMap()})}catch(error){$('mapNotice').textContent='지도를 열지 못했습니다. JavaScript 키와 등록된 SDK 도메인을 확인하세요.';button.disabled=false}};
+function loadMap(){const key=state.mapKey;if(!key){$('mapNotice').textContent='서버에 카카오 JavaScript 키가 설정되지 않아 지도를 표시할 수 없습니다.';return}if(state.map){drawMap();return}
+  $('mapNotice').hidden=false;$('mapNotice').textContent='카카오 지도를 불러오는 중입니다…';
+  const ready=()=>{try{kakao.maps.load(()=>{state.map=new kakao.maps.Map($('map'),{center:new kakao.maps.LatLng(36.8,127.5),level:12});$('mapNotice').hidden=true;drawMap()})}catch(error){$('mapNotice').textContent='지도를 열지 못했습니다. JavaScript 키와 등록된 SDK 도메인을 확인하세요.'}};
   if(window.kakao?.maps?.load){ready();return}
-  const script=document.createElement('script');script.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(key)+'&autoload=false';script.onload=ready;script.onerror=()=>{$('mapNotice').textContent='지도 SDK를 불러오지 못했습니다. 인터넷 연결·JavaScript 키·등록 도메인을 확인하세요.';$('mapKeyBox').hidden=false;button.disabled=false;script.remove()};document.head.append(script);
+  const script=document.createElement('script');script.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+encodeURIComponent(key)+'&autoload=false';script.onload=ready;script.onerror=()=>{$('mapNotice').textContent='지도 SDK를 불러오지 못했습니다. 인터넷 연결·JavaScript 키·등록 도메인을 확인하세요.';script.remove()};document.head.append(script);
 }
 function resetRoutes(){state.requestId++;$('findRoutes').disabled=false;state.result=null;state.selected=null;$('recommendations').hidden=true;$('cards').replaceChildren();$('selectedScore').replaceChildren();$('metrics').replaceChildren();$('detail').textContent='';$('export').hidden=true;$('routeTitle').textContent='카카오 지도';drawMap()}
 function selectedPlace(kind,place){state[kind]=place;$(kind+'Picked').textContent=`선택: ${place.name} · ${place.address}`;$(kind+'Picked').classList.add('ok');$(kind+'Query').value=place.name;$(kind+'Results').replaceChildren();resetRoutes();if(state.map)fitMap();status('출발지와 도착지가 선택되면 경로 후보를 찾으세요.')}
@@ -92,7 +92,7 @@ function render(){const data=state.result;if(!data)return;
   drawMap();
 }
 for(const kind of ['origin','destination']){$(kind+'Search').onclick=()=>search(kind);$(kind+'Query').onkeydown=e=>{if(e.key==='Enter')search(kind)};$(kind+'Query').oninput=()=>queryChanged(kind)}
-$('loadMap').onclick=loadMap;$('findRoutes').onclick=findRoutes;$('detourCap').onchange=()=>{if(state.origin&&state.destination)findRoutes()};
+$('findRoutes').onclick=findRoutes;$('detourCap').onchange=()=>{if(state.origin&&state.destination)findRoutes()};
 $('zoomIn').onclick=()=>state.map?.setLevel(Math.max(1,state.map.getLevel()-1));$('zoomOut').onclick=()=>state.map?.setLevel(Math.min(14,state.map.getLevel()+1));$('resetView').onclick=()=>fitMap();
 $('export').onclick=()=>{if(!state.result)return;const blob=new Blob([JSON.stringify(state.result,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='saferoute_kakao_model_routes.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-if(location.protocol==='file:')status('전국 검색은 로컬 서버가 필요합니다. START_SAFEROUTE.cmd를 실행하세요.',true);else fetch('/api/status').then(r=>r.json()).then(s=>{state.envKey=s.api_key_from_environment;if(state.envKey)$('restKeyBox').hidden=true;if(s.map_key){$('mapKey').value=s.map_key;$('mapKeyBox').hidden=true;loadMap()}if(state.envKey&&s.map_key)status('출발지와 도착지를 검색하세요.')}).catch(()=>status('로컬 서버 상태를 확인하지 못했습니다.',true));
+if(location.protocol==='file:')status('전국 검색은 로컬 서버가 필요합니다. START_SAFEROUTE.cmd를 실행하세요.',true);else fetch('/api/status').then(r=>r.json()).then(s=>{state.mapKey=s.map_key||'';loadMap();if(!s.api_key_from_environment)status('서버에 카카오 REST API 키가 설정되지 않아 검색할 수 없습니다.',true)}).catch(()=>status('로컬 서버 상태를 확인하지 못했습니다.',true));

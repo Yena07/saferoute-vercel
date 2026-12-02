@@ -109,11 +109,11 @@ async function readJson(req) {
 
 
 // 다른 사이트에서 이 API를 부르지 못하게, 브라우저가 보낸 Origin이 이 사이트 주소일 때만 허용
-// 서버 키를 쓸 때는 Origin이 없는 요청(브라우저 밖 호출)도 막습니다.
+// Origin이 없는 요청(브라우저 밖 호출)도 막습니다.
 function sameOrigin(req) {
     const origin = req.headers.origin;
     if (!origin) {
-        return !ENV_REST_KEY;
+        return false;
     }
     try {
         return new URL(origin).host === req.headers.host;
@@ -160,15 +160,15 @@ module.exports = async function handler(req, res) {
             return send(res, 403, { error: '이 사이트 화면에서만 요청할 수 있습니다.' });
         }
 
-        if (ENV_REST_KEY && rateLimited(req)) {
+        if (rateLimited(req)) {
             return send(res, 429, { error: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.' });
         }
 
         const body = await readJson(req);
-        const key = ENV_REST_KEY || String(body.key || '').trim();
+        const key = ENV_REST_KEY;
 
         if (!key) {
-            return send(res, 400, { error: '카카오 REST API 키를 입력하세요.' });
+            return send(res, 500, { error: '서버에 카카오 REST API 키가 설정되지 않았습니다.' });
         }
 
         if (action === 'places') {

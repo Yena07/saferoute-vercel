@@ -199,7 +199,6 @@ select option { background: #fff; color: var(--ink); }
 
 .inputrow { display: flex; gap: 8px; }
 .inputrow input { flex: 1; min-width: 0; }
-.inputrow #loadMap { white-space: nowrap; }
 
 button {
   font: inherit;
