@@ -2,7 +2,10 @@
 
 // SafeRoute API (Vercel 서버리스 함수)
 // /api/status, /api/places, /api/routes 를 한 함수에서 처리합니다 (vercel.json의 rewrites).
-// 카카오 REST API 키는 사용자가 화면에서 입력한 값만 씁니다. 서버에 키를 저장하지 않습니다.
+// 카카오 키는 Vercel 환경변수에서 자동으로 읽습니다 (코드에는 키가 없습니다).
+//   KAKAO_REST_API_KEY : 장소 검색·경로 조회 (서버에서만 사용, 화면에 보내지 않음)
+//   KAKAO_JS_KEY       : 지도 표시 (원래 브라우저에 공개되는 키, 카카오에 등록한 도메인에서만 동작)
+// 환경변수가 없으면 예전처럼 화면에서 입력한 키를 씁니다.
 
 const path = require('path');
 
@@ -10,6 +13,24 @@ const { makeIndexProvider } = require('../lib/matcher');
 const { searchPlaces, findRoutes, normalizeDetourCap } = require('../lib/kakao');
 
 const MAX_BODY_BYTES = 16384;
+const ENV_REST_KEY = (process.env.KAKAO_REST_API_KEY || '').trim();
+const ENV_JS_KEY = (process.env.KAKAO_JS_KEY || '').trim();
+
+// 서버 키를 쓰므로 한 사람이 너무 많이 부르지 못하게: IP당 10분에 60번 (함수가 켜져 있는 동안)
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX = 60;
+const hits = new Map();
+function rateLimited(req) {
+    const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+    const now = Date.now();
+    const recent = (hits.get(ip) || []).filter(t => now - t < RATE_WINDOW_MS);
+    recent.push(now);
+    hits.set(ip, recent);
+    if (hits.size > 5000) {
+        hits.clear();
+    }
+    return recent.length > RATE_MAX;
+}
 
 // 함수가 따뜻한(warm) 동안 재사용
 const index = makeIndexProvider(path.join(__dirname, '..', 'lib', 'data', 'tiles'));
@@ -88,10 +109,11 @@ async function readJson(req) {
 
 
 // 다른 사이트에서 이 API를 부르지 못하게, 브라우저가 보낸 Origin이 이 사이트 주소일 때만 허용
+// 서버 키를 쓸 때는 Origin이 없는 요청(브라우저 밖 호출)도 막습니다.
 function sameOrigin(req) {
     const origin = req.headers.origin;
     if (!origin) {
-        return true;
+        return !ENV_REST_KEY;
     }
     try {
         return new URL(origin).host === req.headers.host;
@@ -117,7 +139,8 @@ module.exports = async function handler(req, res) {
                 return send(res, 405, { error: 'GET 요청만 허용합니다.' });
             }
             return send(res, 200, {
-                api_key_from_environment: false,
+                api_key_from_environment: Boolean(ENV_REST_KEY),
+                map_key: ENV_JS_KEY || null,
                 ...modelStatus,
                 model_scope: '전국 표준 도로망이 매칭된 경로만',
                 minimum_coverage: 0.8,
@@ -137,8 +160,12 @@ module.exports = async function handler(req, res) {
             return send(res, 403, { error: '이 사이트 화면에서만 요청할 수 있습니다.' });
         }
 
+        if (ENV_REST_KEY && rateLimited(req)) {
+            return send(res, 429, { error: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.' });
+        }
+
         const body = await readJson(req);
-        const key = String(body.key || '').trim();
+        const key = ENV_REST_KEY || String(body.key || '').trim();
 
         if (!key) {
             return send(res, 400, { error: '카카오 REST API 키를 입력하세요.' });
