@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const state={origin:null,destination:null,result:null,selected:null,map:null,markers:{},lines:[],requestId:0,mapKey:''};
-const pretty={RECOMMEND:'카카오 추천',TIME:'카카오 시간 우선',DISTANCE:'카카오 거리 우선',SCHOOLZONE:'어린이보호구역 회피 후보',UTURN:'유턴 회피 후보',TOLL:'유료도로 회피 후보',MOTORWAY:'고속도로 회피 후보'};
+const pretty={RECOMMEND:'카카오 추천',TIME:'카카오 시간 우선',DISTANCE:'카카오 거리 우선',SCHOOLZONE:'어린이보호구역 회피 후보',UTURN:'유턴 회피 후보',TOLL:'유료도로 회피 후보',MOTORWAY:'고속도로 회피 후보',SAFEROUTE_FAST:'SafeRoute 자체 경로 · 빠른 길',SAFEROUTE_BALANCED:'SafeRoute 자체 경로 · 균형',SAFEROUTE_SAFE:'SafeRoute 자체 경로 · 안전 우선'};
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
 async function api(endpoint,body){const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let data;try{data=await response.json()}catch{throw new Error('로컬 서버 응답을 읽지 못했습니다.')}if(!response.ok)throw new Error(data.error||'요청 실패');return data}
 function latLng(place){return new kakao.maps.LatLng(Number(place.y),Number(place.x))}
@@ -72,7 +72,7 @@ function render(){const data=state.result;if(!data)return;
     const fill=element('span','scoreBarFill');fill.style.width=(easyScore(route)??0)+'%';bar.append(fill);card.append(bar);
     const stats=element('div','scoreStats');
     const detour=data.shortest_m>0?route.distance_m/data.shortest_m:null;
-    for(const [value,label] of [[(route.distance_m/1000).toFixed(2)+' km','이동 거리'],[Math.round(route.duration_s/60)+'분','예상 시간'],[detour==null?'자료 없음':detour.toFixed(2)+'배','우회 비율']]){
+    for(const [value,label] of [[(route.distance_m/1000).toFixed(2)+' km','이동 거리'],[Math.round(route.duration_s/60)+'분',route.source==='saferoute'?'예상 시간(제한속도 기준)':'예상 시간'],[detour==null?'자료 없음':detour.toFixed(2)+'배','우회 비율']]){
       const stat=element('span','scoreStat');stat.append(element('b','',value),element('small','',label));stats.append(stat)
     }
     card.append(stats);
